@@ -250,6 +250,9 @@ input::placeholder,textarea::placeholder{color:var(--grey);opacity:.85}input[typ
 .inc-prob td{color:var(--grey);font-style:italic;font-size:10px;padding-top:1px;padding-bottom:2px}
 .inc-drag-over{outline:2px dashed var(--accent);outline-offset:-2px;background:rgba(203,88,42,.08)}
 .inc-sel{outline:2px solid var(--blk);outline-offset:-2px;background:rgba(62,74,58,.10)}
+.inc-clipsrc{box-shadow:inset 0 0 0 2px var(--accent)}
+#inc-selbar{position:fixed;left:50%;bottom:72px;transform:translateX(-50%);z-index:900;background:var(--wht);border:1px solid var(--mid);box-shadow:0 6px 24px rgba(0,0,0,.18);padding:8px 12px;display:flex;align-items:center;gap:8px;font-size:11px;white-space:nowrap}
+#inc-selbar .isb-hint{color:var(--grey);font-size:10px}
 .inc-noted::before{content:"";position:absolute;top:0;left:0;border-style:solid;border-width:5px 5px 0 0;border-color:var(--dkgrey) transparent transparent transparent;opacity:.4}
 .inc-cell{cursor:pointer;text-align:right;white-space:nowrap;min-width:66px;position:relative;user-select:none}
 .inc-cell:hover{outline:2px solid var(--accent);outline-offset:-2px}
@@ -259,7 +262,7 @@ input::placeholder,textarea::placeholder{color:var(--grey);opacity:.85}input[typ
 .inc-unconf{color:var(--grey);font-style:italic}
 .inc-mixed::after{content:"";position:absolute;top:3px;right:3px;width:5px;height:5px;border-radius:50%;background:var(--dkgrey)}
 .inc-nowcol{box-shadow:inset 2px 0 0 var(--accent)}
-.inc-likovr{position:relative}.inc-likovr::after{content:'';position:absolute;top:2px;right:2px;width:5px;height:5px;border-radius:50%;background:var(--blk);opacity:.55}
+.inc-likovr{position:relative;padding-right:12px!important}.inc-likovr::after{content:'';position:absolute;top:3px;right:2px;width:7px;height:7px;border-radius:50%;background:var(--lk,var(--blk));box-shadow:0 0 0 1px rgba(0,0,0,.25),0 0 0 2px rgba(255,255,255,.85)}
 .inc-q0{background:#F6F1E8}
 .inc-q1{background:#EDE4D4}
 .inc-tot td{font-weight:600;background:var(--off)}
@@ -847,8 +850,8 @@ const STORE_KEY='amn_tracker_v1';
 // The newest build anyone opens records its number in the shared state
 // (st.meta.appBuild); a copy whose APP_BUILD is lower shows a "reopen from
 // your bookmark" banner. APP_VERSION_LABEL is the human-facing date, display only.
-const APP_BUILD=69;
-const APP_VERSION_LABEL='16 Nov 2026';
+const APP_BUILD=70;
+const APP_VERSION_LABEL='1 Dec 2026';
 // The portal's one door since the SharePoint copy was retired (Joe, 5 Sep 2026).
 // Both the stale-copy banner and the sidebar tooltip read from these, so the
 // address is written once. If Pages ever moves, change it here only.
@@ -3352,6 +3355,12 @@ function invExpInvSum(v){let t=0;for(const x of (v&&v.expenses)||[])if(x.invoice
 function pInvSums(pn){const p=st.projects.find(x=>x.name===pn);const t={conf:0,prob:0,inv:0,all:0,n:0,paid:0,undated:0,undConf:0,exp:0,expInv:0,expPaid:0};if(!p)return t;
   for(const l of projInvLines(p)){const s=invSums(l.list,l.lik);for(const k in t)t[k]+=s[k];}return t;}
 function gbpInv(n){n=Number(n||0);const p=Math.round(Math.abs(n)*100)%100!==0;return'£'+n.toLocaleString('en-GB',{minimumFractionDigits:p?2:0,maximumFractionDigits:p?2:0});}
+// Build 70 (Joe, 1 Dec): forecast figures show whole pounds so the grid stays
+// compact; hovering one that has pennies shows the exact amount. Actual invoice
+// figures (Invoiced / VAT Qtr row, Outstanding, Paid, the popover) keep pennies
+// via gbpInv. Totals are still summed from the exact amounts.
+function gbpWhole(n){n=Number(n||0);return'£'+Math.round(n).toLocaleString('en-GB');}
+function gbpF(n){n=Number(n||0);const w=gbpWhole(n);return Math.round(Math.abs(n)*100)%100!==0?`<span title="Exactly ${gbpInv(n)}">${w}</span>`:w;}
 // ── Invoice expenses (Joe, 13 Aug): costs incurred on the client's behalf (an
 // OS map, a courier) attached to the invoice that bills them. Billed ON TOP of
 // the fee: they count in every cash figure (Invoiced/Paid/Outstanding, Income
@@ -4167,7 +4176,7 @@ function render(){
   document.getElementById('app').innerHTML=buildApp();
   if(_psX){const _psNow=document.querySelector('.plan-scroll');if(_psNow)_psNow.scrollLeft=_psX;}
   planStickyHead();
-  renderPlanColorPicker();renderTeamAddModal();renderTsChg();if(st._tab==='projects'&&healthProj)setTimeout(drawChart,60);if(st._tab==='reports'&&customReportResult&&customReportResult.length)setTimeout(drawCustomReportChart,60);if(st._tab==='cpd')setTimeout(drawCpdPie,60);if(st._tab==='income'){setTimeout(drawIncChart,60);incHBarSync();setTimeout(incHBarSync,80);}renderNotePopover();renderPlanPopover();renderMsPopover();renderPlanChoice();renderPlaceholderPopover();renderPlanBreakdown();renderConfirmModal();renderOfficeWidePopover();renderRateModal();renderCpdModal();renderCrmModal();renderLeaveModal();renderAddClientModal();renderIncPopover();renderIncLikPicker();renderInvLikPicker();renderTsDue();renderFpPop();renderUnsavedModal();fkRestore(_fk);}
+  renderPlanColorPicker();renderTeamAddModal();renderTsChg();if(st._tab==='projects'&&healthProj)setTimeout(drawChart,60);if(st._tab==='reports'&&customReportResult&&customReportResult.length)setTimeout(drawCustomReportChart,60);if(st._tab==='cpd')setTimeout(drawCpdPie,60);if(st._tab==='income'){setTimeout(drawIncChart,60);incHBarSync();setTimeout(incHBarSync,80);}renderNotePopover();renderPlanPopover();renderMsPopover();renderPlanChoice();renderPlaceholderPopover();renderPlanBreakdown();renderConfirmModal();renderOfficeWidePopover();renderRateModal();renderCpdModal();renderCrmModal();renderLeaveModal();renderAddClientModal();renderIncPopover();renderIncLikPicker();renderIncSelBar();renderInvLikPicker();renderTsDue();renderFpPop();renderUnsavedModal();fkRestore(_fk);}
 
 // ── App shell ─────────────────────────────────────────────────────────────────
 function buildApp(){
@@ -4280,6 +4289,12 @@ function buildLogin(){
 // projects, and the open cell popover {i,pi,ym,x,y}.
 let incOff=0,incPop=null,incChartOpen=false;const incExpanded=new Set();
 let incSort={by:'code',dir:1},incDrag=null,incDragDone=false,incLikPick=null,incSel=null;
+// Build 70: Excel-style block selection. incRows lists the visible table rows in
+// order ({i,pis}: one stage line, or every stage of a collapsed project);
+// incSel={r0,r1,from,to} is an anchor/focus rectangle over those rows and
+// months; incClip holds copied or cut instalments with their row and month
+// offsets inside the copied block. incCursor is the last plain-clicked cell.
+let incRows=[],incRowsSig='',incCursor=null,incClip=null;
 // Display-only table filters (Joe, 13 Aug): typed search + Hide dormant. They
 // filter the PROJECT ROWS ONLY — the scenario totals, the Invoiced/VAT actuals
 // row, the chart and the headline stats always cover the whole practice, so
@@ -7436,14 +7451,116 @@ window.incNav=function(d){incOff+=d;render();}
 window.incToday=function(){incOff=0;render();}
 window.incTogChart=function(){incChartOpen=!incChartOpen;render();}
 window.incTogProj=function(name){if(incExpanded.has(name))incExpanded.delete(name);else incExpanded.add(name);render();}
-window.incOpenPop=function(e,i,pi,ym){if(!isAdmin())return;if(incDragDone){incDragDone=false;return;}
-  if(e.shiftKey){ // shift+click: start or extend a same-row selection
-    if(incSel&&incSel.i===i&&incSel.pi===pi)incSel.to=ym;
-    else incSel={i,pi,from:ym,to:ym};
-    render();return;
-  }
+window.incOpenPop=function(e,i,pi,ym,r){if(!isAdmin())return;if(incDragDone){incDragDone=false;return;}
+  if(e.shiftKey){incExtendSel(r,ym);return;} // shift+click: select a block from the last clicked cell
+  if(incClip){incSel={r0:r,r1:r,from:ym,to:ym};incCursor={r,ym};render();return;} // after copy/cut a click picks the paste cell
   if(incSel){incSel=null;render();return;} // first plain click just clears the selection
+  incCursor={r,ym};
   incPop={i,pi,ym,x:e.clientX,y:e.clientY};renderIncPopover();}
+// Cells on a collapsed project row: shift+click selects (the whole project's
+// stages), a click after copy/cut picks the paste cell; otherwise the click
+// falls through to the row, which expands the project.
+window.incCollClick=function(e,r,ym){if(!isAdmin())return;
+  if(incDragDone){incDragDone=false;e.stopPropagation();return;}
+  if(e.shiftKey){e.stopPropagation();incExtendSel(r,ym);return;}
+  if(incClip){e.stopPropagation();incSel={r0:r,r1:r,from:ym,to:ym};incCursor={r,ym};render();return;}
+  if(incSel){e.stopPropagation();incSel=null;render();return;}
+  incCursor={r,ym};}
+function incExtendSel(r,ym){
+  if(incSel){incSel.r1=r;incSel.to=ym;}
+  else{const a=incCursor&&incRows[incCursor.r]?incCursor:{r,ym};incSel={r0:a.r,r1:r,from:a.ym,to:ym};}
+  incPop=null;renderIncPopover();render();}
+function incSelRect(){if(!incSel)return null;
+  return{rlo:Math.min(incSel.r0,incSel.r1),rhi:Math.max(incSel.r0,incSel.r1),lo:incSel.from<incSel.to?incSel.from:incSel.to,hi:incSel.from<incSel.to?incSel.to:incSel.from};}
+function incInRect(R,r,ym){return!!R&&r>=R.rlo&&r<=R.rhi&&ym>=R.lo&&ym<=R.hi;}
+// Every instalment inside a rectangle, with its row (k) and month (m) offsets
+// from the rectangle's top-left corner.
+function incRectItems(R){const out=[];if(!R)return out;
+  for(let r=R.rlo;r<=R.rhi;r++){const row=incRows[r];if(!row)continue;const p=st.projects[row.i];
+    for(const pi of row.pis)for(const v of invListFor(p,pi)||[]){const ym=(v.date||'').slice(0,7);
+      if(ym&&ym>=R.lo&&ym<=R.hi)out.push({k:r-R.rlo,m:ymDiff(ym,R.lo),i:row.i,pi,v,multi:row.pis.length>1});}}
+  return out;}
+function incSetDay(v,ym){const day=Math.min(parseInt((v.date||'').slice(8,10))||1,daysInYm(ym));v.date=ym+'-'+String(day).padStart(2,'0');}
+// Move every PLANNED instalment in a rectangle by whole months. Issued and
+// paid invoices are records of fact and stay put; a toast says so.
+function incShiftRect(R,delta){let moved=0,held=0;
+  for(const x of incRectItems(R)){if(x.v.invoiced||x.v.paid){held++;continue;}incSetDay(x.v,ymAdd((x.v.date||'').slice(0,7),delta));moved++;}
+  if(moved)save();
+  if(held)undoToast(held+' issued or paid instalment'+(held>1?'s':'')+' stayed put: only planned instalments move');
+  return moved;}
+window.incNudge=function(delta){const R=incSelRect();if(!R||!isAdmin())return;
+  const moved=incShiftRect(R,delta);
+  incSel.from=ymAdd(incSel.from,delta);incSel.to=ymAdd(incSel.to,delta); // the selection follows the instalments
+  if(!moved&&!incRectItems(incSelRect()).length)undoToast('Nothing planned to move in the selection');
+  else if(moved)undoToast('Moved '+moved+' instalment'+(moved>1?'s':'')+' '+(delta<0?'1 month earlier':'1 month later')+' · Ctrl+Z undoes');
+  render();}
+window.incCopy=function(cut){const R=incSelRect();if(!R||!isAdmin())return;
+  let items=incRectItems(R);
+  if(!items.length){undoToast('Nothing to '+(cut?'cut':'copy')+' in the selection');return;}
+  let held=0;
+  if(cut){held=items.filter(x=>x.v.invoiced||x.v.paid).length;items=items.filter(x=>!x.v.invoiced&&!x.v.paid);
+    if(!items.length){undoToast('Issued and paid instalments can\'t be cut: only planned ones move');return;}}
+  incClip={mode:cut?'cut':'copy',rows:R.rhi-R.rlo,months:ymDiff(R.hi,R.lo),src:{...R},sig:incRowsSig,
+    items:items.map(x=>({k:x.k,m:x.m,i:x.i,pi:x.pi,multi:x.multi,id:x.v.id,day:(x.v.date||'').slice(8,10),amount:parseFloat(x.v.amount)||0,ref:x.v.ref||'',
+      likelihood:typeof x.v.likelihood==='number'&&!x.v.invoiced&&!x.v.paid?x.v.likelihood:null}))};
+  incSel=null;
+  undoToast((cut?'Cut ':'Copied ')+items.length+' instalment'+(items.length>1?'s':'')+(held?' ('+held+' issued or paid left behind)':'')+': click where the block should start, then press Ctrl+V');
+  render();};
+window.incPaste=function(){if(!incClip||!isAdmin())return;
+  const R=incSelRect();if(!R){undoToast('Click the cell where the block should start, then paste');return;}
+  const r0=R.rlo,ym0=R.lo,clip=incClip;
+  // Resolve every target first: nothing changes unless the whole block fits.
+  const plan=[];
+  for(const it of clip.items){const t=incRows[r0+it.k];
+    if(!t){undoToast('The block runs past the bottom of the table: pick a cell higher up');return;}
+    let ti=t.i,tpi;
+    if(t.pis.length===1&&!it.multi)tpi=t.pis[0];
+    else if(t.i===it.i&&t.pis.includes(it.pi))tpi=it.pi; // a whole project onto its own row: each stage keeps its line
+    else{const nm=(st.projects[t.pis.length>1?t.i:it.i]||{}).name||'the project';
+      undoToast(it.multi?'A whole-project row can only be pasted onto its own project row, to move it in time':'Expand '+nm+' to paste into one of its stage lines');return;}
+    plan.push({it,ti,tpi,ym:ymAdd(ym0,it.m)});}
+  let n=0;
+  for(const x of plan){const dest=invListFor(st.projects[x.ti],x.tpi);if(!dest)continue;
+    const day=Math.min(parseInt(x.it.day)||1,daysInYm(x.ym)),date=x.ym+'-'+String(day).padStart(2,'0');
+    if(clip.mode==='cut'){const src=invListFor(st.projects[x.it.i],x.it.pi)||[];const at=src.findIndex(v=>v.id===x.it.id);
+      if(at<0)continue;const v=src[at];if(v.invoiced||v.paid)continue;
+      v.date=date;if(src!==dest){src.splice(at,1);dest.push(v);}n++;}
+    else{dest.push({id:crmId('iv'),amount:x.it.amount,date,ref:x.it.ref,invoiced:false,paid:false,paidDate:'',...(typeof x.it.likelihood==='number'?{likelihood:x.it.likelihood}:{})});n++;}}
+  incSel={r0,r1:r0+clip.rows,from:ym0,to:ymAdd(ym0,clip.months)};
+  if(clip.mode==='cut')incClip=null; // like Excel: a cut pastes once, a copy can paste again
+  if(n)save();
+  undoToast(n?(clip.mode==='cut'?'Moved ':'Pasted ')+n+' instalment'+(n>1?'s':'')+' · Ctrl+Z undoes':'Nothing was pasted: the instalments have changed since they were cut');
+  render();};
+window.incClearSel=function(){incSel=null;incClip=null;render();};
+function renderIncSelBar(){
+  let el=document.getElementById('inc-selbar');
+  const show=st._tab==='income'&&isAdmin()&&(incSel||incClip);
+  if(!show){if(el)el.remove();return;}
+  if(!el){el=document.createElement('div');el.id='inc-selbar';document.body.appendChild(el);}
+  const R=incSelRect(),n=R?incRectItems(R).length:0,pl=k=>k===1?'':'s';
+  let h='';
+  if(incClip)h+=`<span style="color:var(--accent);font-weight:600">${incClip.mode==='cut'?'Cut':'Copied'} ${incClip.items.length} instalment${pl(incClip.items.length)}</span>`;
+  if(R){
+    if(incClip)h+=`<span style="color:var(--mid)">|</span>`;
+    h+=(incClip&&R.rlo===R.rhi&&R.lo===R.hi)?`<span>Paste starts at ${ymLabel(R.lo)}</span>`:`<span>${n} instalment${pl(n)} selected</span>
+      <button class="btn btn-sm" onclick="incNudge(-1)" title="Move every planned instalment in the selection one month earlier">‹ 1 month earlier</button>
+      <button class="btn btn-sm" onclick="incNudge(1)" title="Move every planned instalment in the selection one month later">1 month later ›</button>
+      <button class="btn btn-sm" onclick="incCopy(false)" title="Copy (Ctrl+C)">Copy</button>
+      <button class="btn btn-sm" onclick="incCopy(true)" title="Cut (Ctrl+X): paste to move the planned instalments">Cut</button>
+      ${incClip?`<button class="btn btn-sm" style="background:var(--blk);color:#fff;border-color:var(--blk)" onclick="incPaste()" title="Paste (Ctrl+V) with the selected cell as the top-left corner">Paste here</button>`:''}`;
+  }else h+=`<span>Click the cell where the block should start, then press Ctrl+V</span>`;
+  h+=`<span class="isb-hint">Ctrl+C copy · Ctrl+X cut · Ctrl+V paste · Ctrl+Z undo · Esc clear</span>
+    <button class="btn btn-sm" onclick="incClearSel()" title="Clear the selection and the copied block (Esc)">✕</button>`;
+  el.innerHTML=h;}
+document.addEventListener('keydown',function(e){
+  if(!st.currentUser||st._tab!=='income'||!isAdmin()||isTyping())return;
+  if(e.key==='Escape'&&(incClip||incSel)){if(incClip)incClip=null;else incSel=null;render();return;}
+  if(!(e.ctrlKey||e.metaKey)||e.shiftKey||e.altKey)return;
+  const k=(e.key||'').toLowerCase();
+  if(k==='c'&&incSel){e.preventDefault();incCopy(false);}
+  else if(k==='x'&&incSel){e.preventDefault();incCopy(true);}
+  else if(k==='v'&&incClip){e.preventDefault();incPaste();}
+});
 window.incClosePop=function(){incPop=null;renderIncPopover();}
 window.incAddInv=function(i,pi,ym){if(!isAdmin())return;const list=invListFor(st.projects[i],pi);if(!list)return;
   list.push({id:crmId('iv'),amount:0,date:ym+'-01',ref:'',invoiced:false,paid:false,paidDate:''});save();render();}
@@ -7495,33 +7612,33 @@ window.incShift=function(i,pi,from,to,delta){
   if(held)undoToast(held+' issued/paid instalment'+(held>1?'s':'')+' stayed put — only planned instalments move');
   return moved;
 }
-window.incCellDown=function(e,i,pi,ym){
-  if(!isAdmin()||e.button!==0)return;
-  if(incSel&&incSel.i===i&&incSel.pi===pi){
-    const lo=incSel.from<incSel.to?incSel.from:incSel.to,hi=incSel.from<incSel.to?incSel.to:incSel.from;
-    if(ym>=lo&&ym<=hi){ // grab the selection: this drag MOVES it
-      incDrag={mode:'move',i,pi,from:ym,to:ym,selLo:lo,selHi:hi};
-      document.addEventListener('mouseup',incDragUp,{once:true});
-      return;
-    }
+window.incCellDown=function(e,r,ym){
+  if(!isAdmin()||e.button!==0||e.shiftKey)return;
+  const row=incRows[r];if(!row)return;
+  const R=incSelRect();
+  if(incInRect(R,r,ym)){ // grab the selection: this drag MOVES it
+    incDrag={mode:'move',r,from:ym,to:ym,R};
+    document.addEventListener('mouseup',incDragUp,{once:true});
+    return;
   }
-  if(!incCell(invListFor(st.projects[i],pi)||[],ym).n)return; // nothing to repeat
-  incDrag={mode:'copy',i,pi,from:ym,to:ym};
+  if(row.pis.length!==1)return; // collapsed project rows only move, never repeat
+  if(!incCell(invListFor(st.projects[row.i],row.pis[0])||[],ym).n)return; // nothing to repeat
+  incDrag={mode:'copy',r,i:row.i,pi:row.pis[0],from:ym,to:ym};
   document.addEventListener('mouseup',incDragUp,{once:true});
 }
-window.incCellEnter=function(i,pi,ym){
-  if(!incDrag||incDrag.i!==i||incDrag.pi!==pi)return;
+window.incCellEnter=function(r,ym){
+  if(!incDrag||(incDrag.mode==='copy'&&incDrag.r!==r))return;
   incDrag.to=ym;incDragPaint();
 }
 function incDragPaint(){
   try{
     const d=incDrag;if(!d)return;
-    let lo,hi;
-    if(d.mode==='move'){const delta=ymDiff(d.to,d.from);lo=ymAdd(d.selLo,delta);hi=ymAdd(d.selHi,delta);}
-    else{lo=d.from<d.to?d.from:d.to;hi=d.from<d.to?d.to:d.from;}
-    document.querySelectorAll('td[data-line="'+d.i+':'+d.pi+'"]').forEach(c=>{
-      const ym=c.getAttribute('data-ym');
-      const on=!!ym&&ym>=lo&&ym<=hi&&(d.mode==='move'||ym!==d.from);
+    let lo,hi,rlo,rhi;
+    if(d.mode==='move'){const delta=ymDiff(d.to,d.from);lo=ymAdd(d.R.lo,delta);hi=ymAdd(d.R.hi,delta);rlo=d.R.rlo;rhi=d.R.rhi;}
+    else{lo=d.from<d.to?d.from:d.to;hi=d.from<d.to?d.to:d.from;rlo=rhi=d.r;}
+    document.querySelectorAll('td[data-r]').forEach(c=>{
+      const r=+c.getAttribute('data-r'),ym=c.getAttribute('data-ym');
+      const on=!!ym&&r>=rlo&&r<=rhi&&ym>=lo&&ym<=hi&&(d.mode==='move'||ym!==d.from);
       c.classList[on?'add':'remove']('inc-drag-over');
     });
   }catch(e){}
@@ -7533,8 +7650,9 @@ function incDragUp(){
   incDragDone=true;                 // movement: swallow the click that follows mouseup
   if(d.mode==='move'){
     const delta=ymDiff(d.to,d.from);
-    incShift(d.i,d.pi,d.selLo,d.selHi,delta);
-    incSel=null;render();
+    incShiftRect(d.R,delta);
+    if(incSel){incSel.from=ymAdd(incSel.from,delta);incSel.to=ymAdd(incSel.to,delta);} // selection follows
+    render();
   }else incRepeat(d.i,d.pi,d.from,d.to);
 }
 function incPopRow(i,pi,v){
@@ -7611,7 +7729,7 @@ function buildIncome(){
   h+=`<div class="card"><div style="display:flex;gap:26px;flex-wrap:wrap">
     <div class="metric"><div class="metric-label">Outstanding</div><div class="metric-value" style="color:#3E8E99">${gbpInv(outAmt)}</div><div class="metric-sub">invoiced, awaiting payment</div></div>
     <div class="metric"><div class="metric-label">Paid in ${paidFyLab}</div><div class="metric-value" style="color:#B04A3F">${gbpInv(paidFy)}</div><div class="metric-sub">received this financial year (from ${ymLabel(paidFyStart)})</div></div>
-    <div class="metric"><div class="metric-label">Confirmed — next 12 months</div><div class="metric-value">${gbpInv(conf12)}</div><div class="metric-sub">confirmed instalments from this month on</div></div>
+    <div class="metric"><div class="metric-label">Confirmed — next 12 months</div><div class="metric-value">${gbpF(conf12)}</div><div class="metric-sub">confirmed instalments from this month on</div></div>
   </div></div>`;
   h+=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
     <button class="btn btn-sm" onclick="incNav(-3)" title="Back three months">‹</button>
@@ -7645,6 +7763,17 @@ function buildIncome(){
       <tr><th colspan="5" class="inc-stl inc-l1 inc-stl-edge" style="background:var(--wht)"></th>${qGroups.map((g,gi)=>`<th colspan="${g.n}" class="${(g.y*4+g.q)%2?'inc-q0':'inc-q1'} inc-qdiv${gi===0?' inc-mfirst':''}" style="text-align:center;font-size:9px;letter-spacing:.06em">VAT Qtr ${g.q} · ${g.y}</th>`).join('')}</tr>
       <tr class="inc-hrow"><th class="sortable inc-stl inc-l1 inc-w1" onclick="incSortBy('code')" title="Sort by project number">#${incSort.by==='code'?(incSort.dir>0?' ▲':' ▼'):''}</th><th class="sortable inc-stl inc-l2 inc-w2" onclick="incSortBy('name')" title="Sort by project name">Project${incSort.by==='name'?(incSort.dir>0?' ▲':' ▼'):''}</th><th class="sortable inc-stl inc-l3 inc-w3" onclick="incSortBy('client')" title="Sort by client">Client${incSort.by==='client'?(incSort.dir>0?' ▲':' ▼'):''}</th><th class="inc-stl inc-l4 inc-w4">Stage</th><th class="sortable inc-stl inc-l5 inc-w5 inc-stl-edge" style="text-align:center" onclick="incSortBy('lik')" title="Likelihood — sort by probability (a project's most likely line)">%${incSort.by==='lik'?(incSort.dir>0?' ▲':' ▼'):''}</th>${months.map((ym,mi)=>`<th class="${ym===now?'inc-nowcol':''}${mDiv(ym)}${mi===0?' inc-mfirst':''}" style="text-align:right;min-width:66px">${ymLabel(ym)}</th>`).join('')}<th class="inc-totcol" style="text-align:right" title="This financial year to date (${fyLab}, from ${ymLabel(fyStart)} to ${ymLabel(now)} inclusive)">YtD</th><th class="inc-totcol2" style="text-align:right" title="The whole financial year (${ymLabel(fyStart)} – ${ymLabel(fyEnd)})">${fyLab}</th></tr>
     </thead><tbody>`;
+  // Visible row order for block selection / paste (build 70). If the rows have
+  // changed (expand, collapse, filter, sort) a selection by row index would
+  // point at the wrong lines, so it is dropped; a copied block keeps its own
+  // project and stage references and can still be pasted.
+  incRows=[];const rowOf=new Map();
+  for(const b of shown){const dO=incAllCollapsed?false:b.n>0;const coll=incExpanded.has(b.p.name)?dO:!dO;
+    if(coll){rowOf.set(b.i+':*',incRows.length);incRows.push({i:b.i,pis:b.lines.map(l=>l.pi)});}
+    else for(const l of b.lines){rowOf.set(b.i+':'+l.pi,incRows.length);incRows.push({i:b.i,pis:[l.pi]});}}
+  {const sig=incRows.map(r=>r.i+':'+r.pis.join('.')).join('|');if(sig!==incRowsSig){incRowsSig=sig;incSel=null;incCursor=null;}}
+  const selR=incSelRect(),clipR=incClip&&incClip.sig===incRowsSig?incClip.src:null;
+  const selCls=(r,ym)=>(incInRect(selR,r,ym)?' inc-sel':'')+(incInRect(clipR,r,ym)?' inc-clipsrc':'');
   for(const b of shown){
     const defaultOpen=incAllCollapsed?false:b.n>0;
     const collapsed=incExpanded.has(b.p.name)?defaultOpen:!defaultOpen;
@@ -7670,8 +7799,9 @@ function buildIncome(){
         <td class="inc-stl inc-l4" style="font-style:italic;font-size:10px">${b.lines.length} stage line${b.lines.length===1?'':'s'} combined${bUnd>0.005?incUndBadge(b.i,b.lines[0].pi,bUnd):''}</td>
         <td class="inc-stl inc-l5 inc-stl-edge" style="text-align:center"><span class="temp-dot" title="${escAttr(tempLabel(b.p.planColor)||likShort(projLikelihood(b.p))+' — project likelihood')}" style="width:14px;height:14px;background:${likColor(projLikelihood(b.p))};display:inline-block"></span></td>
         ${months.map((ym,mi)=>{const c=incCell(combined,ym,v=>likOf.get(v));const cls=incCellCls(c);
-          return `<td class="inc-cell ${cls}${ym===now?' inc-nowcol':''}${mDiv(ym)}${mi===0?' inc-mfirst':''}" title="All stages combined — click to expand and edit" style="cursor:pointer">${c.n?gbpInv(c.all):'<span class="inc-zero">—</span>'}</td>`;}).join('')}
-        <td class="inc-totcol" style="text-align:right">${aY.all>0.005?gbpInv(aY.all):'<span class="inc-zero">—</span>'}</td><td class="inc-totcol2" style="text-align:right">${aF.all>0.005?gbpInv(aF.all):'<span class="inc-zero">—</span>'}</td></tr>`;
+          const r=rowOf.get(b.i+':*');
+          return `<td class="inc-cell ${cls}${selCls(r,ym)}${ym===now?' inc-nowcol':''}${mDiv(ym)}${mi===0?' inc-mfirst':''}" data-r="${r}" data-ym="${ym}" onmousedown="incCellDown(event,${r},'${ym}')" onmouseenter="incCellEnter(${r},'${ym}')" onclick="incCollClick(event,${r},'${ym}')" title="All stages combined — click to expand and edit, shift+click to select the whole project for moving" style="cursor:pointer">${c.n?gbpF(c.all):'<span class="inc-zero">—</span>'}</td>`;}).join('')}
+        <td class="inc-totcol" style="text-align:right">${aY.all>0.005?gbpF(aY.all):'<span class="inc-zero">—</span>'}</td><td class="inc-totcol2" style="text-align:right">${aF.all>0.005?gbpF(aF.all):'<span class="inc-zero">—</span>'}</td></tr>`;
       continue;
     }
     const blockRows=b.lines.reduce((sm,l)=>sm+1+(l.hasSub?1:0),0);
@@ -7686,11 +7816,15 @@ function buildIncome(){
         const items=(l.list||[]).filter(v=>(v.date||'').slice(0,7)===ym);
         const noted=items.some(v=>v.ref);
         const ovr=items.some(v=>typeof v.likelihood==='number');
-        const tip=items.length?items.map(v=>`${v.date} · ${gbpInv(invAmt(v))}${v.ref?' · '+v.ref:''} · ${likShort(invEffLik(v,l.lik))}${typeof v.likelihood==='number'?' (set on this instalment)':''}`).join('  |  ')+' — click to edit, drag to repeat':'Click to add an instalment';
-        const selOn=incSel&&incSel.i===b.i&&incSel.pi===l.pi&&ym>=(incSel.from<incSel.to?incSel.from:incSel.to)&&ym<=(incSel.from<incSel.to?incSel.to:incSel.from);
-        return `<td class="inc-cell ${cls}${noted?' inc-noted':''}${ovr?' inc-likovr':''}${selOn?' inc-sel':''}${ym===now?' inc-nowcol':''}${mDiv(ym)}${mi===0?' inc-mfirst':''}" data-line="${b.i}:${l.pi}" data-ym="${ym}" onmousedown="incCellDown(event,${b.i},${l.pi},'${ym}')" onmouseenter="incCellEnter(${b.i},${l.pi},'${ym}')" onclick="incOpenPop(event,${b.i},${l.pi},'${ym}')" title="${escAttr(tip)}">${c.n?gbpInv(c.all):'<span class="inc-zero">—</span>'}</td>`;}).join('');
+        // Build 70: the override dot takes the instalment's likelihood colour (the
+        // lowest, if a month holds several), so a 40% instalment reads as amber
+        // without opening the cell.
+        const ovrLik=ovr?Math.min(...items.filter(v=>typeof v.likelihood==='number').map(v=>invEffLik(v,l.lik))):null;
+        const tip=items.length?items.map(v=>`${v.date} · ${gbpInv(invAmt(v))}${v.ref?' · '+v.ref:''} · ${likShort(invEffLik(v,l.lik))}${typeof v.likelihood==='number'?' (set on this instalment)':''}`).join('  |  ')+'. Click to edit, drag to repeat, shift+click to select a block to move or copy':'Click to add an instalment, shift+click to select a block';
+        const r=rowOf.get(b.i+':'+l.pi);
+        return `<td class="inc-cell ${cls}${noted?' inc-noted':''}${ovr?' inc-likovr':''}${selCls(r,ym)}${ym===now?' inc-nowcol':''}${mDiv(ym)}${mi===0?' inc-mfirst':''}"${ovr?` style="--lk:${likColor(ovrLik)}"`:''} data-line="${b.i}:${l.pi}" data-r="${r}" data-ym="${ym}" onmousedown="incCellDown(event,${r},'${ym}')" onmouseenter="incCellEnter(${r},'${ym}')" onclick="incOpenPop(event,${b.i},${l.pi},'${ym}',${r})" title="${escAttr(tip+(items.length>1&&Math.round(c.all*100)%100?'  |  total exactly '+gbpInv(c.all):''))}">${c.n?gbpWhole(c.all):'<span class="inc-zero">—</span>'}</td>`;}).join('');
       const rMain=incRangeCell(l.list,fyStart,now),rFy=incRangeCell(l.list,fyStart,fyEnd);
-      h+=`<td class="inc-totcol" style="text-align:right">${rMain.all>0.005?gbpInv(rMain.all):'<span class="inc-zero">—</span>'}</td><td class="inc-totcol2" style="text-align:right">${rFy.all>0.005?gbpInv(rFy.all):'<span class="inc-zero">—</span>'}</td>`;
+      h+=`<td class="inc-totcol" style="text-align:right">${rMain.all>0.005?gbpF(rMain.all):'<span class="inc-zero">—</span>'}</td><td class="inc-totcol2" style="text-align:right">${rFy.all>0.005?gbpF(rFy.all):'<span class="inc-zero">—</span>'}</td>`;
       h+=`</tr>`;
       // The entered figures are always the MAX POTENTIAL — the familiar numbers
       // from the fee proposal. A line below 100% likelihood also shows its
@@ -7700,7 +7834,7 @@ function buildIncome(){
         const pMain=incRangeW(l,fyStart,now).prob,pFy=incRangeW(l,fyStart,fyEnd).prob;
         const mixed=(l.list||[]).some(v=>typeof v.likelihood==='number');
         h+=`<tr class="inc-prob"><td colspan="2" class="inc-stl inc-l4 inc-stl-edge" style="text-align:right">↳ probable · ${mixed?'per instalment':likShort(l.lik)}</td>${months.map((ym,mi)=>{const c=incCellW(l,ym);const pv=c.prob;
-          return `<td style="text-align:right" class="${ym===now?'inc-nowcol':''}${mDiv(ym)}${mi===0?' inc-mfirst':''}" title="Paid in full + remaining confirmed × ${likShort(l.lik)} — received cash is never discounted">${pv>0.005?gbpInv(pv):'<span class="inc-zero">—</span>'}</td>`;}).join('')}<td class="inc-totcol" style="text-align:right">${pMain>0.005?gbpInv(pMain):'<span class="inc-zero">—</span>'}</td><td class="inc-totcol2" style="text-align:right">${pFy>0.005?gbpInv(pFy):'<span class="inc-zero">—</span>'}</td></tr>`;
+          return `<td style="text-align:right" class="${ym===now?'inc-nowcol':''}${mDiv(ym)}${mi===0?' inc-mfirst':''}" title="Paid in full + remaining confirmed × ${likShort(l.lik)} — received cash is never discounted">${pv>0.005?gbpF(pv):'<span class="inc-zero">—</span>'}</td>`;}).join('')}<td class="inc-totcol" style="text-align:right">${pMain>0.005?gbpF(pMain):'<span class="inc-zero">—</span>'}</td><td class="inc-totcol2" style="text-align:right">${pFy>0.005?gbpF(pFy):'<span class="inc-zero">—</span>'}</td></tr>`;
       }
     });
   }
@@ -7716,13 +7850,13 @@ function buildIncome(){
   const NCOLS=5+months.length; // label + month columns; the totals panel sits beyond
   h+=`<tr class="inc-chart-tog"><td colspan="${NCOLS}"><span class="inc-chart-btn" onclick="incTogChart()" title="${incChartOpen?'Hide the monthly totals chart':'Show the monthly totals chart — points sit directly beneath their month columns'}">${incChartOpen?'▾ Hide chart':'▸ Chart — monthly totals'}</span></td><td class="inc-tothead" colspan="2"></td></tr>`;
   if(incChartOpen)h+=`<tr class="inc-chart-row"><td colspan="${NCOLS}" style="padding:0"><div id="inc-chart-wrap">${hasData?'':'<div style="padding:12px 14px;font-size:11px;color:var(--grey)">The chart appears once instalments are entered.</div>'}</div></td><td class="inc-tothead" colspan="2"></td></tr>`;
-  const totRow=(label,key,title)=>`<tr class="inc-tot${key==='max'?' inc-tot-first':''}"><td colspan="5" class="inc-lab inc-stl inc-l1 inc-stl-edge"><span class="inc-def" title="${escAttr(title)}">${label}</span></td>${tots.map((t,mi)=>`<td style="text-align:right" class="${months[mi]===now?'inc-nowcol':''}${mDiv(months[mi])}${mi===0?' inc-mfirst':''}">${t[key]>0.005?gbpInv(t[key]):'<span class="inc-zero">—</span>'}</td>`).join('')}<td class="inc-totcol" style="text-align:right">${rY[key]>0.005?gbpInv(rY[key]):'<span class="inc-zero">—</span>'}</td><td class="inc-totcol2" style="text-align:right">${rF[key]>0.005?gbpInv(rF[key]):'<span class="inc-zero">—</span>'}</td></tr>`;
+  const totRow=(label,key,title)=>`<tr class="inc-tot${key==='max'?' inc-tot-first':''}"><td colspan="5" class="inc-lab inc-stl inc-l1 inc-stl-edge"><span class="inc-def" title="${escAttr(title)}">${label}</span></td>${tots.map((t,mi)=>`<td style="text-align:right" class="${months[mi]===now?'inc-nowcol':''}${mDiv(months[mi])}${mi===0?' inc-mfirst':''}">${t[key]>0.005?gbpF(t[key]):'<span class="inc-zero">—</span>'}</td>`).join('')}<td class="inc-totcol" style="text-align:right">${rY[key]>0.005?gbpF(rY[key]):'<span class="inc-zero">—</span>'}</td><td class="inc-totcol2" style="text-align:right">${rF[key]>0.005?gbpF(rF[key]):'<span class="inc-zero">—</span>'}</td></tr>`;
   h+=totRow('Max potential','max','Every instalment at face value, including unconfirmed possibles — the ceiling if everything lands');
   h+=totRow('Probable','prob','Confirmed instalments weighted by their line\u2019s likelihood, never below Paid — the realistic expectation across the whole book (meaningful in aggregate, not per project)');
   h+=totRow('Confirmed','conf','Confirmed instalments on 100%-likelihood lines, plus ALL money already received — cash in the bank counts as confirmed whatever the line\u2019s likelihood');
   const undAll=blocks.reduce((sm,b)=>sm+b.lines.reduce((t,l)=>t+l.undated,0),0);
   if(undAll>0.005){const undConf=blocks.reduce((sm,b)=>sm+b.lines.reduce((t,l)=>t+l.undConf,0),0);
-    h+=`<tr class="inc-undrow"><td colspan="5" class="inc-lab inc-stl inc-l1 inc-stl-edge"><span class="inc-def" title="Instalments with no date yet — mostly fees carried over when fees moved onto the schedule. They count towards each project's fee and health but sit in no month, so they are in none of the monthly rows above.">Undated fees</span></td><td colspan="${months.length}" class="inc-mfirst" style="font-size:11px;color:var(--dkgrey)"><span style="position:sticky;left:calc(var(--incL5,458px) + 52px);display:inline-block"><b style="color:var(--blk)">${gbpInv(undAll)}</b> has no date yet (${gbpInv(undConf)} of it confirmed). Click an amber <span class="inc-und" style="cursor:default">undated</span> badge to date it.</span></td><td class="inc-tothead" colspan="2"></td></tr>`;}
+    h+=`<tr class="inc-undrow"><td colspan="5" class="inc-lab inc-stl inc-l1 inc-stl-edge"><span class="inc-def" title="Instalments with no date yet — mostly fees carried over when fees moved onto the schedule. They count towards each project's fee and health but sit in no month, so they are in none of the monthly rows above.">Undated fees</span></td><td colspan="${months.length}" class="inc-mfirst" style="font-size:11px;color:var(--dkgrey)"><span style="position:sticky;left:calc(var(--incL5,458px) + 52px);display:inline-block"><b style="color:var(--blk)">${gbpF(undAll)}</b> has no date yet (${gbpF(undConf)} of it confirmed). Click an amber <span class="inc-und" style="cursor:default">undated</span> badge to date it.</span></td><td class="inc-tothead" colspan="2"></td></tr>`;}
   h+=`<tr class="inc-vat-gap"><td colspan="${NCOLS}"></td><td class="inc-tothead" colspan="2"></td></tr>`;
   h+=`<tr class="inc-vatrow"><td colspan="5" class="inc-lab inc-stl inc-l1 inc-stl-edge"><span class="inc-def" title="All invoiced instalments dated in the quarter — whole quarter, not just the visible months. A record of billed actuals per VAT quarter, NOT one of the monthly scenarios above.">Invoiced / VAT qtr<span class="inc-vat-sub">billed actuals per quarter — not a scenario</span></span></td>${qGroups.map((g,gi)=>{const t=incQuarterInvoiced(blocks,g.y,g.q);return `<td colspan="${g.n}" style="text-align:center" class="inc-qdiv${gi===0?' inc-mfirst':''}">${t>0.005?gbpInv(t):'<span class="inc-zero">—</span>'}</td>`;}).join('')}<td class="inc-tothead" colspan="2"></td></tr>`;
   h+=`</tbody></table></div>`;
@@ -10368,7 +10502,7 @@ document.addEventListener('click',function(e){
   if(officeWideState&&!e.target.closest('#office-wide-container')){fkPopClose('office-wide-container','closeOfficeWide');}
   if(incPop&&!e.target.closest('#inc-popover')&&!e.target.closest('.inc-cell')){incPop=null;renderIncPopover();}
   if(incLikPick&&!e.target.closest('#inc-lik-popover')&&!e.target.closest('.inc-lik-dot')){incLikPick=null;renderIncLikPicker();}
-  if(incSel&&!e.target.closest('.inc-cell')){incSel=null;render();}
+  if(incSel&&e.target.isConnected&&!e.target.closest('.inc-cell')&&!e.target.closest('#inc-selbar')){incSel=null;render();} // a bar button redraws the bar mid-click, so a detached target is ignored
 });
 
 // ═══ CRM ══════════════════════════════════════════════════════════════════════
@@ -10428,12 +10562,12 @@ const HELP_TEXT={
   income:{title:'How the income forecast works',body:`
     <p style="margin:0 0 8px"><b>The practice's fee pipeline by month</b> — the portal's version of the cashflow spreadsheet's Income Forecast tab, driven by the same invoice instalments as each project's Invoicing card. Every non-archived project with an active stage appears; amounts are net of VAT.</p>
     <p style="margin:0 0 8px"><b>Cells.</b> A cell is that stage's instalments dated in that month — click it to add or edit them (the project modal's Invoicing card edits the same records). Colours match the spreadsheet: <b>cyan</b> = invoiced, awaiting payment; <b>salmon</b> = paid; plain = planned; <i>grey italic</i> = dormant (0%) instalments, counted only in Max potential. An amber <b>undated</b> badge beside a stage means some of its fee has no date yet — click it to date it. A small dot marks a month mixing states.</p>
-    <p style="margin:0 0 8px"><b>Likelihood.</b> The figures you enter are always the <b>max potential</b> — the familiar numbers from the fee proposal. Likelihood inherits down three rungs — <b>project colour → stage → individual instalment</b>. Each stage line follows the project's colour unless you set its own via its dot, and <b>each instalment can carry its own likelihood on top</b>, set from the dot on its row on the project's Invoicing card (dashed = following the stage, solid = set on that instalment). You only ever set one where it genuinely differs — a certain deposit under an otherwise-speculative stage, say; leave everything else dashed and it behaves exactly as before. A cell holding an overridden instalment carries a small dot, and its tooltip names the likelihood. A line shows a second <i>probable</i> row (paid in full + everything else × its likelihood, worked out instalment by instalment) whenever the line <i>or any instalment on it</i> sits below 100%; it reads "per instalment" when they're mixed. <b>Confirmed</b> counts instalments at 100% — an issued or paid invoice always is — so received cash is never discounted; <b>Probable</b> weights the rest by likelihood and is never below Paid; <b>Max potential</b> is everything at face value.</p>
+    <p style="margin:0 0 8px"><b>Likelihood.</b> The figures you enter are always the <b>max potential</b> — the familiar numbers from the fee proposal. Likelihood inherits down three rungs — <b>project colour → stage → individual instalment</b>. Each stage line follows the project's colour unless you set its own via its dot, and <b>each instalment can carry its own likelihood on top</b>, set from the dot on its row on the project's Invoicing card (dashed = following the stage, solid = set on that instalment). You only ever set one where it genuinely differs — a certain deposit under an otherwise-speculative stage, say; leave everything else dashed and it behaves exactly as before. A cell holding an overridden instalment carries a small dot in that instalment's likelihood colour (green 100%, amber 40%, orange 10%, grey dormant), and its tooltip names the likelihood. A line shows a second <i>probable</i> row (paid in full + everything else × its likelihood, worked out instalment by instalment) whenever the line <i>or any instalment on it</i> sits below 100%; it reads "per instalment" when they're mixed. <b>Confirmed</b> counts instalments at 100% — an issued or paid invoice always is — so received cash is never discounted; <b>Probable</b> weights the rest by likelihood and is never below Paid; <b>Max potential</b> is everything at face value.</p>
     <p style="margin:0 0 8px"><b>Likelihood is the only dial.</b> There is no separate Confirmed tick: an instalment is confirmed when its likelihood is 100%, and anything lower is weighted into Probable. A speculative extra is simply an instalment at a low likelihood, or dormant (0%) if it should count only in Max potential. An issued or paid invoice always counts as 100%, whatever its stage says.</p>
     <p style="margin:0 0 8px"><b>Paid.</b> Tick Paid when the money lands — the received date is recorded, the cell turns salmon, and the practice-wide <b>Outstanding</b> figure (your debtors) updates.</p>
     <p style="margin:0 0 8px"><b>This is also where fees and project health come from.</b> A project's fee is the sum of its instalments — nothing is typed anywhere else — and its health measures spend against the <b>confirmed</b> part: instalments at 100%, exactly as defined above. So a £100k fee with £10k confirmed and the rest at 10% measures against £10k. <b>Undated fees.</b> An instalment with no date counts towards the fee and health but sits in no month; fees carried over when fees moved onto the schedule start out undated. They are totalled in the <b>Undated fees</b> row beneath the scenario totals, and the amber badge beside a stage opens its Invoicing card so you can date them.</p>
     <p style="margin:0 0 8px"><b>Two toggles.</b> <b>Hide dormant</b> hides projects whose every line is dormant; <b>Collapse all</b> folds every stage-fee project to one combined line — click a project to expand just that one while the mode is on. Totals, chart and headline stats are unaffected by either.</p>
-    <p style="margin:0 0 8px"><b>Fill, move and sort.</b> Drag a filled cell along its row to repeat its instalments into the covered months (they land as planned and never overwrite existing months). To <b>slip a run of planned income</b>, shift+click the first and last cells of the range (they highlight), then drag the selection left or right — every planned instalment in it moves by that many months; issued and paid invoices are records and stay put. Click the #, Project, Client or % headers to sort. Add a short note to any instalment — a corner mark shows on the cell and the note appears in its tooltip. The <b>%</b> column is the likelihood dot (dashed border = inherited from the project colour) — click it to change; the ↗ beside a project name or in a cell's popover jumps straight to that project's Invoicing card.</p>
+    <p style="margin:0 0 8px"><b>Fill, move and sort.</b> Drag a filled cell along its row to repeat its instalments into the covered months (they land as planned and never overwrite existing months). To <b>move or copy a block of income</b>, work as in Excel: click a cell, then shift+click another to highlight the block between them. A block can cover several months and several stage lines; shift+click a collapsed project row to take in every stage of that project. With a block highlighted, use the bar at the bottom of the screen to move it one month earlier or later, or drag it sideways. Ctrl+C copies and Ctrl+X cuts; click the cell where the block should start and press Ctrl+V (or Paste here). Copies land as planned, pasting into a month that already has instalments adds alongside them rather than replacing them, issued and paid invoices are records and stay put, and Ctrl+Z undoes. Esc clears. Forecast figures are shown to the nearest pound; hover over one to see it to the penny. Invoiced and paid amounts always show pennies. Click the #, Project, Client or % headers to sort. Add a short note to any instalment — a corner mark shows on the cell and the note appears in its tooltip. The <b>%</b> column is the likelihood dot (dashed border = inherited from the project colour) — click it to change; the ↗ beside a project name or in a cell's popover jumps straight to that project's Invoicing card.</p>
     <p style="margin:0 0 8px"><b>The chart.</b> Click <b>▸ Chart — monthly totals</b> beneath the project rows to open the line chart of the monthly Confirmed, Probable, Max potential and <b>Paid</b> totals (it starts minimised — most reviews only need the figures). Each point sits directly beneath its month column, it scrolls sideways with the table, and the ‹ › / Today buttons move both together. The scenario totals sit beneath it.</p>
     <p style="margin:0 0 8px"><b>Years and quarters.</b> The header bands the window by financial year (assumed to start 1 April) and VAT quarter, with vertical rules at each boundary. The two right-hand columns — pinned in their own panel at the right of the screen, always visible while the months scroll — total each line <b>YtD</b> (financial year to date) and across the <b>whole financial year</b>; hover the Confirmed / Probable / Max potential labels at the foot for their exact definitions.</p>
     <p style="margin:0"><b>VAT quarters</b> are banded along the top; the tinted bottom row totals <b>invoiced actuals</b> per whole quarter — a record of billing, deliberately set apart from the three scenario rows above it. <b>Export CSV</b> gives the monthly scenario totals for pasting into the cashflow spreadsheet.</p>`},
