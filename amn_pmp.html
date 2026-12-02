@@ -254,8 +254,18 @@ input::placeholder,textarea::placeholder{color:var(--grey);opacity:.85}input[typ
 .inc-sel{cursor:move}
 .inc-fill{display:none;position:absolute;right:0;bottom:0;width:7px;height:7px;background:var(--blk);box-shadow:0 0 0 1px #fff;cursor:crosshair;z-index:2}
 .inc-cell:hover>.inc-fill{display:block}
-#inc-selbar{position:fixed;left:50%;bottom:72px;transform:translateX(-50%);z-index:900;background:var(--wht);border:1px solid var(--mid);box-shadow:0 6px 24px rgba(0,0,0,.18);padding:8px 12px;display:flex;align-items:center;gap:8px;font-size:11px;white-space:nowrap}
-#inc-selbar .isb-hint{color:var(--grey);font-size:10px}
+#inc-selbar{position:fixed;z-index:900;width:214px;background:var(--wht);border:2px solid var(--blk);box-shadow:0 10px 30px rgba(0,0,0,.25);padding:6px 0;font-size:12px}
+#inc-selbar .isb-hdr{display:flex;align-items:center;justify-content:space-between;padding:4px 10px 8px 12px;font-weight:600;color:var(--blk);border-bottom:1px solid var(--mid);margin-bottom:4px}
+#inc-selbar .isb-x{background:none;border:none;cursor:pointer;font-size:16px;line-height:1;color:var(--dkgrey);padding:0 2px}
+#inc-selbar .isb-clip{padding:2px 12px 6px;color:var(--accent);font-weight:600;font-size:11px}
+#inc-selbar .isb-item{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:none;text-align:left;padding:7px 12px;font:inherit;color:var(--blk);cursor:pointer}
+#inc-selbar .isb-item:hover:not([disabled]){background:var(--off)}
+#inc-selbar .isb-item[disabled]{opacity:.4;cursor:default}
+#inc-selbar .isb-key{color:var(--grey);font-size:10px}
+#inc-selbar .isb-strong{font-weight:700}
+#inc-selbar .isb-danger{color:var(--danger)}
+#inc-selbar .isb-sep{height:1px;background:var(--mid);margin:4px 0}
+#inc-selbar .isb-hint{color:var(--grey);font-size:10px;padding:6px 12px 2px}
 .inc-noted::before{content:"";position:absolute;top:0;left:0;border-style:solid;border-width:5px 5px 0 0;border-color:var(--dkgrey) transparent transparent transparent;opacity:.4}
 .inc-cell{cursor:pointer;text-align:right;white-space:nowrap;min-width:66px;position:relative;user-select:none}
 .inc-cell:hover{outline:2px solid var(--accent);outline-offset:-2px}
@@ -853,7 +863,7 @@ const STORE_KEY='amn_tracker_v1';
 // The newest build anyone opens records its number in the shared state
 // (st.meta.appBuild); a copy whose APP_BUILD is lower shows a "reopen from
 // your bookmark" banner. APP_VERSION_LABEL is the human-facing date, display only.
-const APP_BUILD=72;
+const APP_BUILD=73;
 const APP_VERSION_LABEL='2 Dec 2026';
 // The portal's one door since the SharePoint copy was retired (Joe, 5 Sep 2026).
 // Both the stale-copy banner and the sidebar tooltip read from these, so the
@@ -7548,29 +7558,66 @@ window.incPaste=function(){if(!incClip||!isAdmin())return;
   undoToast(n?(clip.mode==='cut'?'Moved ':'Pasted ')+n+' instalment'+(n>1?'s':'')+' · Ctrl+Z undoes':'Nothing was pasted: the instalments have changed since they were cut');
   render();};
 window.incClearSel=function(){incSel=null;incClip=null;render();};
+// Build 73 (Joe, 2 Dec): the selection actions are a menu (a list, not a
+// row) that sits beside the selected cells, with Delete as one of them.
 function renderIncSelBar(){
   let el=document.getElementById('inc-selbar');
   const show=st._tab==='income'&&isAdmin()&&(incClip||(incSel&&(incSel.r0!==incSel.r1||incSel.from!==incSel.to)));
   if(!show){if(el)el.remove();return;}
   if(!el){el=document.createElement('div');el.id='inc-selbar';document.body.appendChild(el);}
-  const R=incSelRect(),n=R?incRectItems(R).length:0,pl=k=>k===1?'':'s';
-  let h='';
-  if(incClip)h+=`<span style="color:var(--accent);font-weight:600">${incClip.mode==='cut'?'Cut':'Copied'} ${incClip.items.length} instalment${pl(incClip.items.length)}</span>`;
+  const R=incSelRect(),items=R?incRectItems(R):[],n=items.length,pl=k=>k===1?'':'s';
+  const planned=items.filter(x=>!x.v.invoiced&&!x.v.paid).length;
+  const it=(fn,label,key,dis,cls)=>`<button class="isb-item${cls?' '+cls:''}" ${dis?'disabled':''} onclick="${fn}"><span>${label}</span><span class="isb-key">${key||''}</span></button>`;
+  let h='<div class="isb-hdr">';
+  if(R)h+=(incClip&&R.rlo===R.rhi&&R.lo===R.hi)?`Paste starts at ${ymLabel(R.lo)}`:`${n} instalment${pl(n)} selected`;
+  else h+='Click where the block should start';
+  h+=`<button class="isb-x" onclick="incClearSel()" title="Clear (Esc)">×</button></div>`;
+  if(incClip)h+=`<div class="isb-clip">${incClip.mode==='cut'?'Cut':'Copied'}: ${incClip.items.length} instalment${pl(incClip.items.length)}</div>`;
   if(R){
-    if(incClip)h+=`<span style="color:var(--mid)">|</span>`;
-    h+=(incClip&&R.rlo===R.rhi&&R.lo===R.hi)?`<span>Paste starts at ${ymLabel(R.lo)}</span>`:`<span>${n} instalment${pl(n)} selected</span>
-      <button class="btn btn-sm" onclick="incNudge(-1)" title="Move every planned instalment in the selection one month earlier">‹ 1 month earlier</button>
-      <button class="btn btn-sm" onclick="incNudge(1)" title="Move every planned instalment in the selection one month later">1 month later ›</button>
-      <button class="btn btn-sm" onclick="incCopy(false)" title="Copy (Ctrl+C)">Copy</button>
-      <button class="btn btn-sm" onclick="incCopy(true)" title="Cut (Ctrl+X): paste to move the planned instalments">Cut</button>
-      ${incClip?`<button class="btn btn-sm" style="background:var(--blk);color:#fff;border-color:var(--blk)" onclick="incPaste()" title="Paste (Ctrl+V) with the selected cell as the top-left corner">Paste here</button>`:''}`;
-  }else h+=`<span>Click the cell where the block should start, then press Ctrl+V</span>`;
-  h+=`<span class="isb-hint">Ctrl+C copy · Ctrl+X cut · Ctrl+V paste · Ctrl+Z undo · Esc clear</span>
-    <button class="btn btn-sm" onclick="incClearSel()" title="Clear the selection and the copied block (Esc)">✕</button>`;
-  el.innerHTML=h;}
+    h+=it('incNudge(-1)','Move 1 month earlier','',!planned)
+      +it('incNudge(1)','Move 1 month later','',!planned)
+      +'<div class="isb-sep"></div>'
+      +it('incCopy(false)','Copy','Ctrl+C',!n)
+      +it('incCopy(true)','Cut','Ctrl+X',!planned)
+      +(incClip?it('incPaste()','Paste here','Ctrl+V',false,'isb-strong'):'')
+      +'<div class="isb-sep"></div>'
+      +it('incDeleteSel()',`Delete instalment${pl(planned)}`,'Del',!planned,'isb-danger');
+  }else h+=`<div class="isb-hint">then press Ctrl+V</div>`;
+  h+=`<div class="isb-hint">Drag the selection to move it · Ctrl+Z undoes</div>`;
+  el.innerHTML=h;
+  incPlaceSelBar();}
+// Sit the menu beside the selected cells: to the right if it fits, else to
+// the left, kept inside the window; with nothing selected it sits bottom centre.
+function incPlaceSelBar(){
+  const el=document.getElementById('inc-selbar');if(!el)return;
+  const cells=[...document.querySelectorAll('td.inc-sel')];
+  const w=el.offsetWidth,h=el.offsetHeight,W=window.innerWidth,H=window.innerHeight;
+  if(!cells.length){el.style.left=Math.max(8,(W-w)/2)+'px';el.style.top=(H-h-72)+'px';return;}
+  let L=Infinity,T=Infinity,Rt=-Infinity,B=-Infinity;
+  for(const c of cells){const b=c.getBoundingClientRect();L=Math.min(L,b.left);T=Math.min(T,b.top);Rt=Math.max(Rt,b.right);B=Math.max(B,b.bottom);}
+  let x=Rt+10;if(x+w>W-8)x=L-w-10;if(x<8)x=Math.min(W-w-8,Math.max(8,Rt-w));
+  let y=Math.min(Math.max(8,T),H-h-8);
+  el.style.left=x+'px';el.style.top=y+'px';}
+let _isbRaf=0;
+['scroll','resize'].forEach(ev=>window.addEventListener(ev,()=>{if(!document.getElementById('inc-selbar'))return;cancelAnimationFrame(_isbRaf);_isbRaf=requestAnimationFrame(incPlaceSelBar);},true));
+// Delete the PLANNED instalments in the selection, after a plain "are you
+// sure?". Issued and paid invoices are records and are never deleted here.
+let incDelRect=null;
+window.incDeleteSel=function(){const R=incSelRect();if(!R||!isAdmin())return;
+  const items=incRectItems(R),planned=items.filter(x=>!x.v.invoiced&&!x.v.paid),held=items.length-planned.length;
+  if(!planned.length){undoToast('Only planned instalments can be deleted here: issued and paid invoices stay');return;}
+  const tot=planned.reduce((a,x)=>a+(parseFloat(x.v.amount)||0),0);
+  incDelRect=R;
+  openConfirmModal('Delete instalments',`Delete ${planned.length} planned instalment${planned.length===1?'':'s'} totalling ${gbpInv(tot)}?${held?` The ${held} issued or paid invoice${held===1?'':'s'} in the selection will stay.`:''} Ctrl+Z undoes this.`,null,'incDoDeleteSel',[]);};
+window.incDoDeleteSel=function(){const R=incDelRect;incDelRect=null;if(!R||!isAdmin())return;
+  let n=0;
+  for(const x of incRectItems(R)){if(x.v.invoiced||x.v.paid)continue;const list=invListFor(st.projects[x.i],x.pi);const at=list?list.indexOf(x.v):-1;if(at>=0){list.splice(at,1);n++;}}
+  if(n){save();undoToast('Deleted '+n+' instalment'+(n===1?'':'s')+' · Ctrl+Z undoes');}
+  render();};
 document.addEventListener('keydown',function(e){
   if(!st.currentUser||st._tab!=='income'||!isAdmin()||isTyping())return;
   if(e.key==='Escape'&&(incClip||incSel)){if(incClip)incClip=null;else incSel=null;render();return;}
+  if((e.key==='Delete'||e.key==='Backspace')&&incSel&&!e.ctrlKey&&!e.metaKey&&!confirmModalState){e.preventDefault();incDeleteSel();return;}
   if(!(e.ctrlKey||e.metaKey)||e.shiftKey||e.altKey)return;
   const k=(e.key||'').toLowerCase();
   if(k==='c'&&incSel){e.preventDefault();incCopy(false);}
@@ -10597,7 +10644,7 @@ const HELP_TEXT={
     <p style="margin:0 0 8px"><b>Paid.</b> Tick Paid when the money lands — the received date is recorded, the cell turns salmon, and the practice-wide <b>Outstanding</b> figure (your debtors) updates.</p>
     <p style="margin:0 0 8px"><b>This is also where fees and project health come from.</b> A project's fee is the sum of its instalments — nothing is typed anywhere else — and its health measures spend against the <b>confirmed</b> part: instalments at 100%, exactly as defined above. So a £100k fee with £10k confirmed and the rest at 10% measures against £10k. <b>Undated fees.</b> An instalment with no date counts towards the fee and health but sits in no month; fees carried over when fees moved onto the schedule start out undated. They are totalled in the <b>Undated fees</b> row beneath the scenario totals, and the amber badge beside a stage opens its Invoicing card so you can date them.</p>
     <p style="margin:0 0 8px"><b>Two toggles.</b> <b>Hide dormant</b> hides projects whose every line is dormant; <b>Collapse all</b> folds every stage-fee project to one combined line — click a project to expand just that one while the mode is on. Totals, chart and headline stats are unaffected by either.</p>
-    <p style="margin:0 0 8px"><b>Fill, move and sort.</b> Drag a filled cell along its row to repeat its instalments into the covered months (they land as planned and never overwrite existing months). To <b>move or copy a block of income</b>, work as in Excel: drag across the cells to highlight them (or click one and shift+click another). Then press inside the highlighted block and drag it sideways to move it. A block can cover several months and several stage lines; selecting on a collapsed project row takes in every stage of that project. The bar at the bottom of the screen can also move a block one month earlier or later. Ctrl+C copies and Ctrl+X cuts; click the cell where the block should start and press Ctrl+V (or Paste here). Copies land as planned, pasting into a month that already has instalments adds alongside them rather than replacing them, issued and paid invoices are records and stay put, and Ctrl+Z undoes. Esc clears. Forecast figures are shown to the nearest pound; hover over one to see it to the penny. Invoiced and paid amounts always show pennies. Click the #, Project, Client or % headers to sort. Add a short note to any instalment — a corner mark shows on the cell and the note appears in its tooltip. The <b>%</b> column is the likelihood dot (dashed border = inherited from the project colour) — click it to change; the ↗ beside a project name or in a cell's popover jumps straight to that project's Invoicing card.</p>
+    <p style="margin:0 0 8px"><b>Fill, move and sort.</b> Drag a filled cell along its row to repeat its instalments into the covered months (they land as planned and never overwrite existing months). To <b>move or copy a block of income</b>, work as in Excel: drag across the cells to highlight them (or click one and shift+click another). Then press inside the highlighted block and drag it sideways to move it. A block can cover several months and several stage lines; selecting on a collapsed project row takes in every stage of that project. A menu beside the highlighted block can also move it one month earlier or later, copy, cut, paste or delete it; Delete on the keyboard does the same. Ctrl+C copies and Ctrl+X cuts; click the cell where the block should start and press Ctrl+V (or Paste here). Copies land as planned, pasting into a month that already has instalments adds alongside them rather than replacing them, issued and paid invoices are records and are never moved or deleted this way, and Ctrl+Z undoes. Esc clears. Forecast figures are shown to the nearest pound; hover over one to see it to the penny. Invoiced and paid amounts always show pennies. Click the #, Project, Client or % headers to sort. Add a short note to any instalment — a corner mark shows on the cell and the note appears in its tooltip. The <b>%</b> column is the likelihood dot (dashed border = inherited from the project colour) — click it to change; the ↗ beside a project name or in a cell's popover jumps straight to that project's Invoicing card.</p>
     <p style="margin:0 0 8px"><b>The chart.</b> Click <b>▸ Chart — monthly totals</b> beneath the project rows to open the line chart of the monthly Confirmed, Probable, Max potential and <b>Paid</b> totals (it starts minimised — most reviews only need the figures). Each point sits directly beneath its month column, it scrolls sideways with the table, and the ‹ › / Today buttons move both together. The scenario totals sit beneath it.</p>
     <p style="margin:0 0 8px"><b>Years and quarters.</b> The header bands the window by financial year (assumed to start 1 April) and VAT quarter, with vertical rules at each boundary. The two right-hand columns — pinned in their own panel at the right of the screen, always visible while the months scroll — total each line <b>YtD</b> (financial year to date) and across the <b>whole financial year</b>; hover the Confirmed / Probable / Max potential labels at the foot for their exact definitions.</p>
     <p style="margin:0"><b>VAT quarters</b> are banded along the top; the tinted bottom row totals <b>invoiced actuals</b> per whole quarter — a record of billing, deliberately set apart from the three scenario rows above it. <b>Export CSV</b> gives the monthly scenario totals for pasting into the cashflow spreadsheet.</p>`},
