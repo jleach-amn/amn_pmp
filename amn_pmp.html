@@ -7454,21 +7454,34 @@ window.incNav=function(d){incOff+=d;render();}
 window.incToday=function(){incOff=0;render();}
 window.incTogChart=function(){incChartOpen=!incChartOpen;render();}
 window.incTogProj=function(name){if(incExpanded.has(name))incExpanded.delete(name);else incExpanded.add(name);render();}
-window.incOpenPop=function(e,i,pi,ym,r){if(!isAdmin())return;if(incDragDone){incDragDone=false;return;}
-  if(e.shiftKey){incExtendSel(r,ym);return;} // shift+click: select a block from the last clicked cell
-  if(incClip){incSel={r0:r,r1:r,from:ym,to:ym};incCursor={r,ym};render();return;} // after copy/cut a click picks the paste cell
-  if(incSel){incSel=null;render();return;} // first plain click just clears the selection
+// Build 71 (Joe, 2 Dec): clicks follow Excel. A left click selects the cell
+// (shift+click extends); a right click or a double click opens the cell's
+// window. A single click only repaints the highlight rather than redrawing the
+// table, so the second click of a double click lands on the same cell.
+window.incCellClick=function(e,r,ym){if(!isAdmin())return;if(incDragDone){incDragDone=false;return;}
+  if(e.shiftKey){incExtendSel(r,ym);return;}
+  incSel={r0:r,r1:r,from:ym,to:ym};incCursor={r,ym};
+  if(incPop){incPop=null;renderIncPopover();}
+  incPaintSel();}
+window.incOpenPop=function(e,i,pi,ym,r){if(!isAdmin())return;
+  if(e&&e.preventDefault)e.preventDefault(); // right click: our window, not the browser menu
+  if(!incInRect(incSelRect(),r,ym)){incSel={r0:r,r1:r,from:ym,to:ym};incPaintSel();}
   incCursor={r,ym};
   incPop={i,pi,ym,x:e.clientX,y:e.clientY};renderIncPopover();}
-// Cells on a collapsed project row: shift+click selects (the whole project's
-// stages), a click after copy/cut picks the paste cell; otherwise the click
-// falls through to the row, which expands the project.
-window.incCollClick=function(e,r,ym){if(!isAdmin())return;
-  if(incDragDone){incDragDone=false;e.stopPropagation();return;}
-  if(e.shiftKey){e.stopPropagation();incExtendSel(r,ym);return;}
-  if(incClip){e.stopPropagation();incSel={r0:r,r1:r,from:ym,to:ym};incCursor={r,ym};render();return;}
-  if(incSel){e.stopPropagation();incSel=null;render();return;}
-  incCursor={r,ym};}
+// Cells on a collapsed project row: a click selects (every stage of the
+// project); a right click or double click expands the project.
+window.incCollClick=function(e,r,ym){if(!isAdmin())return;e.stopPropagation();
+  if(incDragDone){incDragDone=false;return;}
+  if(e.shiftKey){incExtendSel(r,ym);return;}
+  incSel={r0:r,r1:r,from:ym,to:ym};incCursor={r,ym};
+  if(incPop){incPop=null;renderIncPopover();}
+  incPaintSel();}
+window.incCollOpen=function(e,name){if(e&&e.preventDefault)e.preventDefault();e.stopPropagation();incSel=null;incTogProj(name);};
+function incPaintSel(){
+  try{const R=incSelRect();
+    document.querySelectorAll('td[data-r]').forEach(c=>{const on=incInRect(R,+c.getAttribute('data-r'),c.getAttribute('data-ym'));c.classList[on?'add':'remove']('inc-sel');});
+  }catch(_){}
+  renderIncSelBar();}
 function incExtendSel(r,ym){
   if(incSel){incSel.r1=r;incSel.to=ym;}
   else{const a=incCursor&&incRows[incCursor.r]?incCursor:{r,ym};incSel={r0:a.r,r1:r,from:a.ym,to:ym};}
@@ -7537,7 +7550,7 @@ window.incPaste=function(){if(!incClip||!isAdmin())return;
 window.incClearSel=function(){incSel=null;incClip=null;render();};
 function renderIncSelBar(){
   let el=document.getElementById('inc-selbar');
-  const show=st._tab==='income'&&isAdmin()&&(incSel||incClip);
+  const show=st._tab==='income'&&isAdmin()&&(incClip||(incSel&&(incSel.r0!==incSel.r1||incSel.from!==incSel.to)));
   if(!show){if(el)el.remove();return;}
   if(!el){el=document.createElement('div');el.id='inc-selbar';document.body.appendChild(el);}
   const R=incSelRect(),n=R?incRectItems(R).length:0,pl=k=>k===1?'':'s';
@@ -7817,7 +7830,7 @@ function buildIncome(){
         <td class="inc-stl inc-l5 inc-stl-edge" style="text-align:center"><span class="temp-dot" title="${escAttr(tempLabel(b.p.planColor)||likShort(projLikelihood(b.p))+' — project likelihood')}" style="width:14px;height:14px;background:${likColor(projLikelihood(b.p))};display:inline-block"></span></td>
         ${months.map((ym,mi)=>{const c=incCell(combined,ym,v=>likOf.get(v));const cls=incCellCls(c);
           const r=rowOf.get(b.i+':*');
-          return `<td class="inc-cell ${cls}${selCls(r,ym)}${ym===now?' inc-nowcol':''}${mDiv(ym)}${mi===0?' inc-mfirst':''}" data-r="${r}" data-ym="${ym}" onmousedown="incCellDown(event,${r},'${ym}')" onmouseenter="incCellEnter(${r},'${ym}')" onclick="incCollClick(event,${r},'${ym}')" title="All stages combined. Click to expand and edit, or drag across months to select the whole project for moving" style="cursor:pointer">${c.n?gbpF(c.all):'<span class="inc-zero">—</span>'}</td>`;}).join('')}
+          return `<td class="inc-cell ${cls}${selCls(r,ym)}${ym===now?' inc-nowcol':''}${mDiv(ym)}${mi===0?' inc-mfirst':''}" data-r="${r}" data-ym="${ym}" onmousedown="incCellDown(event,${r},'${ym}')" onmouseenter="incCellEnter(${r},'${ym}')" onclick="incCollClick(event,${r},'${ym}')" ondblclick="incCollOpen(event,'${jsq(b.p.name)}')" oncontextmenu="incCollOpen(event,'${jsq(b.p.name)}')" title="All stages combined. Click or drag to select the whole project for moving; double click or right click to expand and edit" style="cursor:pointer">${c.n?gbpF(c.all):'<span class="inc-zero">—</span>'}</td>`;}).join('')}
         <td class="inc-totcol" style="text-align:right">${aY.all>0.005?gbpF(aY.all):'<span class="inc-zero">—</span>'}</td><td class="inc-totcol2" style="text-align:right">${aF.all>0.005?gbpF(aF.all):'<span class="inc-zero">—</span>'}</td></tr>`;
       continue;
     }
@@ -7837,9 +7850,9 @@ function buildIncome(){
         // lowest, if a month holds several), so a 40% instalment reads as amber
         // without opening the cell.
         const ovrLik=ovr?Math.min(...items.filter(v=>typeof v.likelihood==='number').map(v=>invEffLik(v,l.lik))):null;
-        const tip=items.length?items.map(v=>`${v.date} · ${gbpInv(invAmt(v))}${v.ref?' · '+v.ref:''} · ${likShort(invEffLik(v,l.lik))}${typeof v.likelihood==='number'?' (set on this instalment)':''}`).join('  |  ')+'. Click to edit. Drag across cells to select a block, then drag the block to move it. Drag the small corner square to repeat':'Click to add an instalment. Drag across cells to select a block';
+        const tip=items.length?items.map(v=>`${v.date} · ${gbpInv(invAmt(v))}${v.ref?' · '+v.ref:''} · ${likShort(invEffLik(v,l.lik))}${typeof v.likelihood==='number'?' (set on this instalment)':''}`).join('  |  ')+'. Right click or double click to edit. Click to select, drag across cells to select a block, then drag the block to move it. Drag the small corner square to repeat':'Double click or right click to add an instalment. Click to select, drag across cells to select a block';
         const r=rowOf.get(b.i+':'+l.pi);
-        return `<td class="inc-cell ${cls}${noted?' inc-noted':''}${ovr?' inc-likovr':''}${selCls(r,ym)}${ym===now?' inc-nowcol':''}${mDiv(ym)}${mi===0?' inc-mfirst':''}"${ovr?` style="--lk:${likColor(ovrLik)}"`:''} data-line="${b.i}:${l.pi}" data-r="${r}" data-ym="${ym}" onmousedown="incCellDown(event,${r},'${ym}')" onmouseenter="incCellEnter(${r},'${ym}')" onclick="incOpenPop(event,${b.i},${l.pi},'${ym}',${r})" title="${escAttr(tip+(items.length>1&&Math.round(c.all*100)%100?'  |  total exactly '+gbpInv(c.all):''))}">${c.n?gbpWhole(c.all)+'<span class="inc-fill" title="Drag to repeat these instalments across months"></span>':'<span class="inc-zero">—</span>'}</td>`;}).join('');
+        return `<td class="inc-cell ${cls}${noted?' inc-noted':''}${ovr?' inc-likovr':''}${selCls(r,ym)}${ym===now?' inc-nowcol':''}${mDiv(ym)}${mi===0?' inc-mfirst':''}"${ovr?` style="--lk:${likColor(ovrLik)}"`:''} data-line="${b.i}:${l.pi}" data-r="${r}" data-ym="${ym}" onmousedown="incCellDown(event,${r},'${ym}')" onmouseenter="incCellEnter(${r},'${ym}')" onclick="incCellClick(event,${r},'${ym}')" ondblclick="incOpenPop(event,${b.i},${l.pi},'${ym}',${r})" oncontextmenu="incOpenPop(event,${b.i},${l.pi},'${ym}',${r})" title="${escAttr(tip+(items.length>1&&Math.round(c.all*100)%100?'  |  total exactly '+gbpInv(c.all):''))}">${c.n?gbpWhole(c.all)+'<span class="inc-fill" title="Drag to repeat these instalments across months"></span>':'<span class="inc-zero">—</span>'}</td>`;}).join('');
       const rMain=incRangeCell(l.list,fyStart,now),rFy=incRangeCell(l.list,fyStart,fyEnd);
       h+=`<td class="inc-totcol" style="text-align:right">${rMain.all>0.005?gbpF(rMain.all):'<span class="inc-zero">—</span>'}</td><td class="inc-totcol2" style="text-align:right">${rFy.all>0.005?gbpF(rFy.all):'<span class="inc-zero">—</span>'}</td>`;
       h+=`</tr>`;
@@ -10578,7 +10591,7 @@ function helpCard(key){
 const HELP_TEXT={
   income:{title:'How the income forecast works',body:`
     <p style="margin:0 0 8px"><b>The practice's fee pipeline by month</b> — the portal's version of the cashflow spreadsheet's Income Forecast tab, driven by the same invoice instalments as each project's Invoicing card. Every non-archived project with an active stage appears; amounts are net of VAT.</p>
-    <p style="margin:0 0 8px"><b>Cells.</b> A cell is that stage's instalments dated in that month — click it to add or edit them (the project modal's Invoicing card edits the same records). Colours match the spreadsheet: <b>cyan</b> = invoiced, awaiting payment; <b>salmon</b> = paid; plain = planned; <i>grey italic</i> = dormant (0%) instalments, counted only in Max potential. An amber <b>undated</b> badge beside a stage means some of its fee has no date yet — click it to date it. A small dot marks a month mixing states.</p>
+    <p style="margin:0 0 8px"><b>Cells.</b> A cell is that stage's instalments dated in that month. As in Excel, a click selects a cell; double click or right click it to add or edit its instalments (the project modal's Invoicing card edits the same records). On a collapsed project line, double click or right click to expand it. Colours match the spreadsheet: <b>cyan</b> = invoiced, awaiting payment; <b>salmon</b> = paid; plain = planned; <i>grey italic</i> = dormant (0%) instalments, counted only in Max potential. An amber <b>undated</b> badge beside a stage means some of its fee has no date yet — click it to date it. A small dot marks a month mixing states.</p>
     <p style="margin:0 0 8px"><b>Likelihood.</b> The figures you enter are always the <b>max potential</b> — the familiar numbers from the fee proposal. Likelihood inherits down three rungs — <b>project colour → stage → individual instalment</b>. Each stage line follows the project's colour unless you set its own via its dot, and <b>each instalment can carry its own likelihood on top</b>, set from the dot on its row on the project's Invoicing card (dashed = following the stage, solid = set on that instalment). You only ever set one where it genuinely differs — a certain deposit under an otherwise-speculative stage, say; leave everything else dashed and it behaves exactly as before. A cell holding an overridden instalment carries a small dot in that instalment's likelihood colour (green 100%, amber 40%, orange 10%, grey dormant), and its tooltip names the likelihood. A line shows a second <i>probable</i> row (paid in full + everything else × its likelihood, worked out instalment by instalment) whenever the line <i>or any instalment on it</i> sits below 100%; it reads "per instalment" when they're mixed. <b>Confirmed</b> counts instalments at 100% — an issued or paid invoice always is — so received cash is never discounted; <b>Probable</b> weights the rest by likelihood and is never below Paid; <b>Max potential</b> is everything at face value.</p>
     <p style="margin:0 0 8px"><b>Likelihood is the only dial.</b> There is no separate Confirmed tick: an instalment is confirmed when its likelihood is 100%, and anything lower is weighted into Probable. A speculative extra is simply an instalment at a low likelihood, or dormant (0%) if it should count only in Max potential. An issued or paid invoice always counts as 100%, whatever its stage says.</p>
     <p style="margin:0 0 8px"><b>Paid.</b> Tick Paid when the money lands — the received date is recorded, the cell turns salmon, and the practice-wide <b>Outstanding</b> figure (your debtors) updates.</p>
