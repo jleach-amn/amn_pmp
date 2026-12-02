@@ -853,7 +853,7 @@ const STORE_KEY='amn_tracker_v1';
 // The newest build anyone opens records its number in the shared state
 // (st.meta.appBuild); a copy whose APP_BUILD is lower shows a "reopen from
 // your bookmark" banner. APP_VERSION_LABEL is the human-facing date, display only.
-const APP_BUILD=71;
+const APP_BUILD=72;
 const APP_VERSION_LABEL='2 Dec 2026';
 // The portal's one door since the SharePoint copy was retired (Joe, 5 Sep 2026).
 // Both the stale-copy banner and the sidebar tooltip read from these, so the
@@ -7454,7 +7454,7 @@ window.incNav=function(d){incOff+=d;render();}
 window.incToday=function(){incOff=0;render();}
 window.incTogChart=function(){incChartOpen=!incChartOpen;render();}
 window.incTogProj=function(name){if(incExpanded.has(name))incExpanded.delete(name);else incExpanded.add(name);render();}
-// Build 71 (Joe, 2 Dec): clicks follow Excel. A left click selects the cell
+// Build 72 (Joe, 2 Dec): clicks follow Excel. A left click selects the cell
 // (shift+click extends); a right click or a double click opens the cell's
 // window. A single click only repaints the highlight rather than redrawing the
 // table, so the second click of a double click lands on the same cell.
